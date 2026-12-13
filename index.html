@@ -1458,7 +1458,8 @@
         apiCall('replace_products', { products: products.map(toServerProduct) });
       }
       if (Array.isArray(data.workers)) {
-        workers = data.workers;
+        if (data.workers.length) workers = data.workers;
+        else workers.forEach(w => apiCall('add_worker', { worker: w }));
       }
       if (Array.isArray(data.creditsLog)) {
         creditsLog = data.creditsLog;
@@ -2181,6 +2182,12 @@
       document.getElementById('logout-btn').addEventListener('click', async () => {
         await apiCall('logout');
         currentUser = null;
+        ['medkochat_workers_v1', 'medkochat_credits_log_v1', 'medkochat_orders_count_v1'].forEach(k => {
+          try { localStorage.removeItem(k); } catch (err) {}
+        });
+        workers = JSON.parse(JSON.stringify(DEFAULT_WORKERS));
+        creditsLog = [];
+        ordersCount = 0;
         renderAuthUI();
         switchPortalTab('account');
         showToast(t('Signed out.'));
