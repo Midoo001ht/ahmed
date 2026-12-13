@@ -2343,8 +2343,10 @@
           const img = new Image();
           img.onload = async () => {
             let dataUrl = ev.target.result;
-            // Small files are kept as-is (keeps PNG/WebP transparency and GIF animation); large ones are downscaled.
-            if (file.size > 2 * 1024 * 1024) {
+            // Small PNG/GIF files are kept as-is (transparency, animation). Everything else is re-encoded,
+            // which strips camera metadata such as GPS location and converts formats the server rejects.
+            const keepOriginal = file.size <= 2 * 1024 * 1024 && ['image/png', 'image/gif'].includes(file.type);
+            if (!keepOriginal) {
               const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
               const canvas = document.createElement('canvas');
               canvas.width = Math.round(img.width * scale);
