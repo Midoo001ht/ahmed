@@ -1,0 +1,11 @@
+# Block direct access to server-side config and helpers.
+<FilesMatch "^(config\.php|config\.sample\.php|lib\.php|\.gitignore)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+Options -Indexes
