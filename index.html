@@ -967,9 +967,6 @@
         const savedCart = localStorage.getItem('medkochat_cart_v1');
         cart = savedCart ? JSON.parse(savedCart) : [];
       } catch (e) {
-        ordersCount += 1;
-        savePortalData();
-        apiCall('place_order', { order_ref: ref, name, phone, email: document.getElementById('chk-email').value.trim(), address, payment, items: cart, total: cart.reduce((sum, it) => sum + ((products.find(pr => pr.id === it.id)?.price || 0) * it.qty), 0) });
         cart = [];
       }
       try {
@@ -1714,6 +1711,9 @@
         document.getElementById('order-ref-code').textContent = ref;
         document.getElementById('order-whatsapp-forward').href = `https://wa.me/21621153857?text=${encodeURIComponent(waMsg)}`;
 
+        ordersCount += 1;
+        savePortalData();
+        apiCall('place_order', { order_ref: ref, name, phone, email: document.getElementById('chk-email').value.trim(), address, payment, items: cart, total: cart.reduce((sum, it) => sum + ((products.find(pr => pr.id === it.id)?.price || 0) * it.qty), 0) });
         cart = [];
         saveCart();
         renderCart();
