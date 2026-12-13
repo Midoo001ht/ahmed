@@ -894,7 +894,7 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="hidden fixed bottom-6 right-6 z-50 rounded-full bg-obsidian-card border border-champagne text-ivory px-5 py-3 text-xs tracking-wide shadow-2xl flex items-center gap-3">
+  <div id="toast" class="hidden fixed bottom-6 right-6 z-50 pointer-events-none rounded-full bg-obsidian-card border border-champagne text-ivory px-5 py-3 text-xs tracking-wide shadow-2xl flex items-center gap-3">
     <i data-lucide="sparkles" class="w-4 h-4 text-champagne shrink-0"></i>
     <span id="toast-message">Action completed</span>
   </div>
@@ -1107,6 +1107,7 @@
       "Too many attempts. Please wait a few minutes.": ["Trop de tentatives. Veuillez patienter quelques minutes.", "محاولات كثيرة جدًا. يرجى الانتظار بضع دقائق."],
       "Server error. Please try again later.": ["Erreur du serveur. Veuillez réessayer plus tard.", "خطأ في الخادم. يرجى المحاولة لاحقًا."],
       "Invalid image.": ["Image invalide.", "صورة غير صالحة."],
+      "Please fill in your name, phone and address.": ["Veuillez indiquer votre nom, votre téléphone et votre adresse.", "يرجى إدخال الاسم والهاتف والعنوان."],
       "Could not save to the server. Please try again.": ["Échec de l'enregistrement sur le serveur. Veuillez réessayer.", "تعذّر الحفظ على الخادم. يرجى المحاولة مجددًا."],
       "Account created for {name}.": ["Compte créé pour {name}.", "تم إنشاء حساب لـ {name}."],
       "Account service is unavailable. Please try again later.": ["Le service de comptes est indisponible. Veuillez réessayer plus tard.", "خدمة الحسابات غير متاحة حاليًا. يرجى المحاولة لاحقًا."],
@@ -2118,6 +2119,10 @@
         const phone = document.getElementById('chk-phone').value.trim();
         const address = document.getElementById('chk-address').value.trim();
         const payment = document.getElementById('chk-payment').value;
+        if (!name || !phone || !address) {
+          showToast(t('Please fill in your name, phone and address.'));
+          return;
+        }
 
         const itemsSummary = cart.map(item => {
           const p = products.find(pr => pr.id === item.id);
