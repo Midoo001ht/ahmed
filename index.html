@@ -1315,6 +1315,14 @@
     let workersChartInstance = null;
     let activePortalTab = 'account';
 
+    function nextSequentialId(prefix, items) {
+      const maxNum = items.reduce((max, it) => {
+        const m = String(it.id || '').match(/(\d+)$/);
+        return m ? Math.max(max, Number(m[1])) : max;
+      }, 0);
+      return `${prefix}${String(maxNum + 1).padStart(3, '0')}`;
+    }
+
     const DEFAULT_WORKERS = [
       { id: 'CHK-WRK-001', name: 'Karim Mansouri', role: 'Master Silversmith', phone: '+216 55 120 340', credits: 420 },
       { id: 'CHK-WRK-002', name: 'Salma Gharbi', role: 'Gold Plating Specialist', phone: '+216 52 884 110', credits: 360 },
@@ -2187,8 +2195,7 @@
         const role = 'Worker';
         const phone = document.getElementById('wrk-phone').value.trim();
         const credits = Math.max(0, Number(document.getElementById('wrk-credits').value) || 0);
-        const nextNum = String(workers.length + 1).padStart(3, '0');
-        const newWorker = { id: `CHK-WRK-${nextNum}`, name, role, phone, credits };
+        const newWorker = { id: nextSequentialId('CHK-WRK-', workers), name, role, phone, credits };
         workers.push(newWorker);
         creditsLog.unshift({
           workerId: newWorker.id,
@@ -2258,9 +2265,8 @@
         const sizesRaw = document.getElementById('new-prod-sizes').value.trim();
         const sizes = sizesRaw ? sizesRaw.split(',').map(x => x.trim()).filter(Boolean) : ['Standard'];
         const description = document.getElementById('new-prod-desc').value.trim() || 'Handcrafted KOCHAT creation.';
-        const nextNum = String(products.length + 1).padStart(3, '0');
         const newProd = {
-          id: `MK-${nextNum}`,
+          id: nextSequentialId('MK-', products),
           name,
           photoNote: `Added by Admin (${name})`,
           gender,
