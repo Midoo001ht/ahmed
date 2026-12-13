@@ -1103,7 +1103,7 @@
       "Invalid email or password. Please check your credentials.": ["E-mail ou mot de passe incorrect. Veuillez vérifier vos identifiants.", "البريد الإلكتروني أو كلمة المرور غير صحيحة. يرجى التحقق من بياناتك."],
       "Could not create account.": ["Impossible de créer le compte.", "تعذّر إنشاء الحساب."],
       "Account created for {name}.": ["Compte créé pour {name}.", "تم إنشاء حساب لـ {name}."],
-      "An account with this email already exists.": ["Un compte existe déjà avec cet e-mail.", "يوجد حساب مسجل بهذا البريد الإلكتروني."],
+      "Account service is unavailable. Please try again later.": ["Le service de comptes est indisponible. Veuillez réessayer plus tard.", "خدمة الحسابات غير متاحة حاليًا. يرجى المحاولة لاحقًا."],
       "Signed out.": ["Déconnecté.", "تم تسجيل الخروج."],
       "Worker {name} added to database.": ["Employé {name} ajouté à la base.", "تمت إضافة العامل {name} إلى القاعدة."],
       "Saved {val} TND credits for {name}.": ["{val} TND de crédits enregistrés pour {name}.", "تم حفظ رصيد {val} TND لـ {name}."],
@@ -1306,7 +1306,8 @@
     let searchQuery = '';
     let currentModalProductId = null;
     let selectedModalSize = null;
-    let users = [];
+    // Offline owner fallback only; customer accounts live server-side (api.php) and are never stored in the browser.
+    const users = [{ name: 'KOCHAT Owner', email: 'owner@medkochat.tn', password: 'MedKochat2026!', role: 'Site Owner' }];
     let currentUser = null;
     let workers = [];
     let creditsLog = [];
@@ -1343,17 +1344,13 @@
         cart = [];
       }
       try {
-        users = JSON.parse(localStorage.getItem('medkochat_users_v1') || '[]');
-        if (!users.length) {
-          users = [{ name: 'KOCHAT Owner', email: 'owner@medkochat.tn', password: 'MedKochat2026!', role: 'Site Owner' }];
-        }
+        localStorage.removeItem('medkochat_users_v1');
         currentUser = JSON.parse(localStorage.getItem('medkochat_session_v1') || 'null');
         const savedWorkers = localStorage.getItem('medkochat_workers_v1');
         workers = savedWorkers ? JSON.parse(savedWorkers) : JSON.parse(JSON.stringify(DEFAULT_WORKERS));
         creditsLog = JSON.parse(localStorage.getItem('medkochat_credits_log_v1') || '[]');
         ordersCount = Number(localStorage.getItem('medkochat_orders_count_v1') || '0');
       } catch (e) {
-        users = [{ name: 'KOCHAT Owner', email: 'owner@medkochat.tn', password: 'MedKochat2026!', role: 'Site Owner' }];
         workers = JSON.parse(JSON.stringify(DEFAULT_WORKERS));
         creditsLog = [];
       }
@@ -1361,7 +1358,6 @@
 
     function savePortalData() {
       try {
-        localStorage.setItem('medkochat_users_v1', JSON.stringify(users));
         localStorage.setItem('medkochat_session_v1', JSON.stringify(currentUser));
         localStorage.setItem('medkochat_workers_v1', JSON.stringify(workers));
         localStorage.setItem('medkochat_credits_log_v1', JSON.stringify(creditsLog));
@@ -2154,7 +2150,6 @@
       document.getElementById('signup-form').addEventListener('submit', async e => {
         e.preventDefault();
         const name = document.getElementById('signup-name').value.trim();
-        const role = 'Client';
         const email = document.getElementById('signup-email').value.trim().toLowerCase();
         const password = document.getElementById('signup-password').value;
         const serverResp = await apiCall('signup', { name, email, password });
@@ -2167,17 +2162,8 @@
           showToast(t('Account created for {name}.', { name }));
           return;
         }
-        if (users.some(u => u.email.toLowerCase() === email)) {
-          showToast(t('An account with this email already exists.'));
-          return;
-        }
-        const newUser = { name, email, password, role };
-        users.push(newUser);
-        currentUser = { name, email, role };
-        savePortalData();
-        renderAuthUI();
-        e.target.reset();
-        showToast(t('Account created for {name}.', { name }));
+        document.getElementById('signup-password').value = '';
+        showToast(t('Account service is unavailable. Please try again later.'));
       });
 
       document.getElementById('logout-btn').addEventListener('click', async () => {
