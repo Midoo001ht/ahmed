@@ -2071,6 +2071,14 @@
 
       document.getElementById('checkout-form').addEventListener('submit', e => {
         e.preventDefault();
+        cart = cart.filter(item => products.some(pr => pr.id === item.id));
+        if (!cart.length) {
+          saveCart();
+          renderCart();
+          document.getElementById('checkout-modal').classList.add('hidden');
+          showToast(t('Your bag is empty'));
+          return;
+        }
         const ref = 'CHK-ORD-' + Math.floor(100000 + Math.random() * 900000);
         const name = document.getElementById('chk-name').value.trim();
         const phone = document.getElementById('chk-phone').value.trim();
@@ -2078,7 +2086,7 @@
         const payment = document.getElementById('chk-payment').value;
 
         const itemsSummary = cart.map(item => {
-          const p = products.find(pr => pr.id === item.id) || DEFAULT_PRODUCTS[0];
+          const p = products.find(pr => pr.id === item.id);
           return t('- {name} ({id}) x{qty} [Size: {size}]', { name: p.name, id: p.id, qty: item.qty, size: item.size });
         }).join('\n');
 
