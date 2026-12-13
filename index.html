@@ -710,7 +710,7 @@
             </div>
             <div>
               <label class="block text-[10px] uppercase tracking-widest text-silver-grey mb-1">Password</label>
-              <input type="password" id="signup-password" required minlength="4" placeholder="Minimum 4 characters" class="w-full rounded-lg bg-obsidian-card border border-champagne/25 px-3 py-2 text-xs text-ivory focus:outline-none focus:border-champagne" />
+              <input type="password" id="signup-password" required minlength="8" placeholder="Minimum 8 characters" class="w-full rounded-lg bg-obsidian-card border border-champagne/25 px-3 py-2 text-xs text-ivory focus:outline-none focus:border-champagne" />
             </div>
             <button type="submit" class="w-full py-2.5 rounded-full border border-champagne/60 text-champagne text-[11px] uppercase tracking-widest hover:bg-champagne hover:text-obsidian transition-colors">
               Sign Up
@@ -1063,7 +1063,7 @@
       "Close Checkout": ["Fermer la commande", "إغلاق الطلب"],
       "Street, City, Governorate": ["Rue, ville, gouvernorat", "الشارع، المدينة، الولاية"],
       "Close Portal": ["Fermer le portail", "إغلاق البوابة"],
-      "Minimum 4 characters": ["Minimum 4 caractères", "4 أحرف على الأقل"],
+      "Minimum 8 characters": ["Minimum 8 caractères", "8 أحرف على الأقل"],
       "Silver Signet Ring": ["Chevalière en argent", "خاتم فضي"],
       "Handcrafted pure silver or gold-plated silver piece.": ["Pièce artisanale en argent pur ou plaqué or.", "قطعة مصنوعة يدويًا من الفضة الخالصة أو المطلية بالذهب."],
       "Language": ["Langue", "اللغة"],
@@ -1102,6 +1102,11 @@
       "Welcome back, {name}.": ["Bon retour, {name}.", "مرحبًا بعودتك، {name}."],
       "Invalid email or password. Please check your credentials.": ["E-mail ou mot de passe incorrect. Veuillez vérifier vos identifiants.", "البريد الإلكتروني أو كلمة المرور غير صحيحة. يرجى التحقق من بياناتك."],
       "Could not create account.": ["Impossible de créer le compte.", "تعذّر إنشاء الحساب."],
+      "An account with this email already exists.": ["Un compte existe déjà avec cet e-mail.", "يوجد حساب مسجل بهذا البريد الإلكتروني."],
+      "Please check your name, email and password (8+ characters).": ["Vérifiez votre nom, votre e-mail et votre mot de passe (8 caractères minimum).", "يرجى التحقق من الاسم والبريد الإلكتروني وكلمة المرور (8 أحرف على الأقل)."],
+      "Too many attempts. Please wait a few minutes.": ["Trop de tentatives. Veuillez patienter quelques minutes.", "محاولات كثيرة جدًا. يرجى الانتظار بضع دقائق."],
+      "Server error. Please try again later.": ["Erreur du serveur. Veuillez réessayer plus tard.", "خطأ في الخادم. يرجى المحاولة لاحقًا."],
+      "Could not save to the server. Please try again.": ["Échec de l'enregistrement sur le serveur. Veuillez réessayer.", "تعذّر الحفظ على الخادم. يرجى المحاولة مجددًا."],
       "Account created for {name}.": ["Compte créé pour {name}.", "تم إنشاء حساب لـ {name}."],
       "Account service is unavailable. Please try again later.": ["Le service de comptes est indisponible. Veuillez réessayer plus tard.", "خدمة الحسابات غير متاحة حاليًا. يرجى المحاولة لاحقًا."],
       "Signed out.": ["Déconnecté.", "تم تسجيل الخروج."],
@@ -1306,8 +1311,6 @@
     let searchQuery = '';
     let currentModalProductId = null;
     let selectedModalSize = null;
-    // Offline owner fallback only; customer accounts live server-side (api.php) and are never stored in the browser.
-    const users = [{ name: 'KOCHAT Owner', email: 'owner@medkochat.tn', password: 'MedKochat2026!', role: 'Site Owner' }];
     let currentUser = null;
     let workers = [];
     let creditsLog = [];
@@ -1345,7 +1348,7 @@
       }
       try {
         localStorage.removeItem('medkochat_users_v1');
-        currentUser = JSON.parse(localStorage.getItem('medkochat_session_v1') || 'null');
+        localStorage.removeItem('medkochat_session_v1');
         const savedWorkers = localStorage.getItem('medkochat_workers_v1');
         workers = savedWorkers ? JSON.parse(savedWorkers) : JSON.parse(JSON.stringify(DEFAULT_WORKERS));
         creditsLog = JSON.parse(localStorage.getItem('medkochat_credits_log_v1') || '[]');
@@ -1358,7 +1361,6 @@
 
     function savePortalData() {
       try {
-        localStorage.setItem('medkochat_session_v1', JSON.stringify(currentUser));
         localStorage.setItem('medkochat_workers_v1', JSON.stringify(workers));
         localStorage.setItem('medkochat_credits_log_v1', JSON.stringify(creditsLog));
         localStorage.setItem('medkochat_orders_count_v1', String(ordersCount));
@@ -1381,7 +1383,7 @@
     function getPlaceholderSlotHTML(product) {
       const imgSrc = product.imageDataUrl || product.defaultImg;
       if (imgSrc) {
-        return `<img src="${imgSrc}" alt="${escapeHtml(product.name)}" class="w-full h-full object-cover card-media" />`;
+        return `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(product.name)}" class="w-full h-full object-cover card-media" />`;
       }
       const motifIcons = {
         'set-ornamental': `<circle cx="60" cy="54" r="22" stroke="#D6BD91" stroke-width="0.9"/><circle cx="60" cy="54" r="14" stroke="#D6BD91" stroke-width="0.6" stroke-dasharray="2 3"/><path d="M48 84 L60 76 L72 84" stroke="#D6BD91" stroke-width="0.9"/>`,
@@ -1411,7 +1413,8 @@
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     // ================== OPTIONAL PHP + MYSQL BACKEND SYNC (INFINITYFREE) ==================
@@ -1421,8 +1424,7 @@
         const opts = payload
           ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }
           : { method: 'GET' };
-        const res = await fetch(`./api.php?action=${encodeURIComponent(action)}`, opts);
-        if (!res.ok) return null;
+        const res = await fetch(`./api.php?action=${encodeURIComponent(action)}`, { credentials: 'same-origin', ...opts });
         const data = await res.json();
         if (data && typeof data.ok === 'boolean') {
           hasServerApi = true;
@@ -1432,16 +1434,28 @@
       return null;
     }
 
+    // Built-in photos stay in the page; the server stores everything else.
+    function toServerProduct(p) {
+      const { defaultImg, ...rest } = p;
+      return rest;
+    }
+
+    function withDefaultImage(p) {
+      const def = DEFAULT_PRODUCTS.find(d => d.id === p.id);
+      return def && !p.defaultImg ? { ...p, defaultImg: def.defaultImg } : p;
+    }
+
     async function syncFromServer() {
       const data = await apiCall('bootstrap');
       if (!data || !data.ok) return;
+      currentUser = data.user || null;
       if (Array.isArray(data.products) && data.products.length > 0) {
-        products = data.products;
+        products = data.products.map(withDefaultImage);
         saveProducts();
         renderProducts();
-      }
-      if (data.user) {
-        currentUser = data.user;
+        renderCart();
+      } else if (isAdmin()) {
+        apiCall('replace_products', { products: products.map(toServerProduct) });
       }
       if (Array.isArray(data.workers)) {
         workers = data.workers;
@@ -1518,7 +1532,7 @@
           : t(p.material);
         return `
           <article class="luxury-card rounded-xl overflow-hidden bg-obsidian-card flex flex-col justify-between group">
-            <button data-open-product="${p.id}" class="text-left focus:outline-none w-full">
+            <button data-open-product="${escapeHtml(p.id)}" class="text-left focus:outline-none w-full">
               <div class="aspect-[3/4] w-full overflow-hidden border-b border-champagne/15 relative">
                 ${getPlaceholderSlotHTML(p)}
                 <span class="absolute bottom-3 left-3 px-2.5 py-0.5 rounded-full bg-obsidian/90 border border-champagne/30 text-[9px] uppercase tracking-widest text-champagne">
@@ -1537,10 +1551,10 @@
               </div>
             </button>
             <div class="px-5 pb-5 pt-2 flex items-center gap-2">
-              <button data-quick-add="${p.id}" class="flex-1 py-2.5 rounded-full border border-champagne/40 text-[10px] uppercase tracking-widest text-champagne hover:bg-champagne hover:text-obsidian transition-colors">
+              <button data-quick-add="${escapeHtml(p.id)}" class="flex-1 py-2.5 rounded-full border border-champagne/40 text-[10px] uppercase tracking-widest text-champagne hover:bg-champagne hover:text-obsidian transition-colors">
                 ${t('Add to Bag')}
               </button>
-              <button data-open-product="${p.id}" class="px-4 py-2.5 rounded-full border border-champagne/25 text-[10px] uppercase tracking-widest text-ivory/80 hover:border-champagne hover:text-ivory transition-colors">
+              <button data-open-product="${escapeHtml(p.id)}" class="px-4 py-2.5 rounded-full border border-champagne/25 text-[10px] uppercase tracking-widest text-ivory/80 hover:border-champagne hover:text-ivory transition-colors">
                 ${t('View')}
               </button>
             </div>
@@ -1552,6 +1566,11 @@
     }
 
     function renderCart() {
+      const knownCart = cart.filter(item => products.some(p => p.id === item.id));
+      if (knownCart.length !== cart.length) {
+        cart = knownCart;
+        saveCart();
+      }
       const container = document.getElementById('cart-items-container');
       const countBadge = document.getElementById('cart-count-badge');
       const subtotalEl = document.getElementById('cart-subtotal');
@@ -1580,14 +1599,14 @@
       let subtotal = 0;
 
       container.innerHTML = cart.map((item, idx) => {
-        const prod = products.find(p => p.id === item.id) || DEFAULT_PRODUCTS[0];
+        const prod = products.find(p => p.id === item.id);
         const lineTotal = prod.price * item.qty;
         subtotal += lineTotal;
         return `
           <div class="flex gap-4 border-b border-champagne/10 pb-4">
             <div class="w-16 h-20 rounded-lg bg-obsidian border border-champagne/25 shrink-0 overflow-hidden flex items-center justify-center">
               ${(prod.imageDataUrl || prod.defaultImg)
-                ? `<img src="${prod.imageDataUrl || prod.defaultImg}" alt="${escapeHtml(prod.name)}" class="w-full h-full object-cover" />`
+                ? `<img src="${escapeHtml(prod.imageDataUrl || prod.defaultImg)}" alt="${escapeHtml(prod.name)}" class="w-full h-full object-cover" />`
                 : `<span class="text-[9px] text-champagne tracking-widest">${escapeHtml(prod.id)}</span>`
               }
             </div>
@@ -1858,7 +1877,7 @@
       } else {
         ledgerEl.innerHTML = creditsLog.slice(0, 20).map(entry => `
           <div class="flex items-center justify-between border-b border-champagne/10 pb-1">
-            <span><strong class="text-ivory">${escapeHtml(entry.workerName)}</strong> (${escapeHtml(entry.workerId)}) → <span class="text-champagne">${entry.newCredits} TND</span></span>
+            <span><strong class="text-ivory">${escapeHtml(entry.workerName)}</strong> (${escapeHtml(entry.workerId)}) → <span class="text-champagne">${Number(entry.newCredits) || 0} TND</span></span>
             <span class="text-[10px] text-silver-grey">${escapeHtml(entry.timestamp)}</span>
           </div>
         `).join('');
@@ -2129,22 +2148,16 @@
         const pass = document.getElementById('login-password').value;
         const serverResp = await apiCall('login', { email, password: pass });
         if (serverResp) {
-          if (!serverResp.ok) { showToast(serverResp.error || t('Invalid credentials.')); return; }
+          if (!serverResp.ok) { showToast(t(serverResp.error || 'Invalid credentials.')); return; }
           currentUser = serverResp.user;
-          savePortalData();
           await syncFromServer();
+          renderAuthUI();
+          e.target.reset();
           showToast(t('Welcome back, {name}.', { name: currentUser.name }));
           return;
         }
-        const found = users.find(u => u.email.toLowerCase() === email && u.password === pass);
-        if (!found) {
-          showToast(t('Invalid email or password. Please check your credentials.'));
-          return;
-        }
-        currentUser = { name: found.name, email: found.email, role: found.role };
-        savePortalData();
-        renderAuthUI();
-        showToast(t('Welcome back, {name}.', { name: found.name }));
+        document.getElementById('login-password').value = '';
+        showToast(t('Account service is unavailable. Please try again later.'));
       });
 
       document.getElementById('signup-form').addEventListener('submit', async e => {
@@ -2154,9 +2167,8 @@
         const password = document.getElementById('signup-password').value;
         const serverResp = await apiCall('signup', { name, email, password });
         if (serverResp) {
-          if (!serverResp.ok) { showToast(serverResp.error || t('Could not create account.')); return; }
+          if (!serverResp.ok) { showToast(t(serverResp.error || 'Could not create account.')); return; }
           currentUser = serverResp.user;
-          savePortalData();
           renderAuthUI();
           e.target.reset();
           showToast(t('Account created for {name}.', { name }));
@@ -2169,14 +2181,15 @@
       document.getElementById('logout-btn').addEventListener('click', async () => {
         await apiCall('logout');
         currentUser = null;
-        savePortalData();
         renderAuthUI();
+        switchPortalTab('account');
         showToast(t('Signed out.'));
       });
 
       // Workers & Credits handlers
       document.getElementById('add-worker-form').addEventListener('submit', e => {
         e.preventDefault();
+        if (!isAdmin()) { showToast(t('Admin access required.')); return; }
         const name = document.getElementById('wrk-name').value.trim();
         const role = 'Worker';
         const phone = document.getElementById('wrk-phone').value.trim();
@@ -2197,6 +2210,7 @@
       });
 
       document.getElementById('workers-list').addEventListener('click', e => {
+        if (!isAdmin()) return;
         const saveBtn = e.target.closest('[data-save-worker-credits]');
         if (saveBtn) {
           const idx = Number(saveBtn.dataset.saveWorkerCredits);
@@ -2268,7 +2282,7 @@
         };
         products.push(newProd);
         saveProducts();
-        apiCall('save_product', { product: newProd });
+        apiCall('save_product', { product: toServerProduct(newProd) });
         renderCatalogEditor();
         renderProducts();
         e.target.reset();
@@ -2296,7 +2310,7 @@
         products[idx][field] = field === 'price' ? Number(e.target.value) || 0 : e.target.value;
         saveProducts();
         clearTimeout(window._prodSaveTimer);
-        window._prodSaveTimer = setTimeout(() => apiCall('save_product', { product: products[idx] }), 400);
+        window._prodSaveTimer = setTimeout(() => apiCall('save_product', { product: toServerProduct(products[idx]) }), 400);
         renderProducts();
       });
 
@@ -2310,7 +2324,7 @@
         reader.onload = ev => {
           products[Number(idx)].imageDataUrl = ev.target.result;
           saveProducts();
-          apiCall('save_product', { product: products[Number(idx)] });
+          apiCall('save_product', { product: toServerProduct(products[Number(idx)]) });
           renderCatalogEditor();
           renderProducts();
           showToast(t('Photo uploaded to {id}.', { id: products[Number(idx)].id }));
@@ -2322,6 +2336,7 @@
         if (!isAdmin()) { showToast(t('Admin access required.')); return; }
         products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
         saveProducts();
+        apiCall('replace_products', { products: products.map(toServerProduct) });
         renderCatalogEditor();
         renderProducts();
         showToast(t('Reset to initial placeholder database.'));
