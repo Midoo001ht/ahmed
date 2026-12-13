@@ -1106,6 +1106,7 @@
       "Please check your name, email and password (8+ characters).": ["Vérifiez votre nom, votre e-mail et votre mot de passe (8 caractères minimum).", "يرجى التحقق من الاسم والبريد الإلكتروني وكلمة المرور (8 أحرف على الأقل)."],
       "Too many attempts. Please wait a few minutes.": ["Trop de tentatives. Veuillez patienter quelques minutes.", "محاولات كثيرة جدًا. يرجى الانتظار بضع دقائق."],
       "Server error. Please try again later.": ["Erreur du serveur. Veuillez réessayer plus tard.", "خطأ في الخادم. يرجى المحاولة لاحقًا."],
+      "Invalid image.": ["Image invalide.", "صورة غير صالحة."],
       "Could not save to the server. Please try again.": ["Échec de l'enregistrement sur le serveur. Veuillez réessayer.", "تعذّر الحفظ على الخادم. يرجى المحاولة مجددًا."],
       "Account created for {name}.": ["Compte créé pour {name}.", "تم إنشاء حساب لـ {name}."],
       "Account service is unavailable. Please try again later.": ["Le service de comptes est indisponible. Veuillez réessayer plus tard.", "خدمة الحسابات غير متاحة حاليًا. يرجى المحاولة لاحقًا."],
@@ -1445,6 +1446,15 @@
       return def && !p.defaultImg ? { ...p, defaultImg: def.defaultImg } : p;
     }
 
+    function clearOwnerCache() {
+      ['medkochat_workers_v1', 'medkochat_credits_log_v1', 'medkochat_orders_count_v1'].forEach(k => {
+        try { localStorage.removeItem(k); } catch (err) {}
+      });
+      workers = JSON.parse(JSON.stringify(DEFAULT_WORKERS));
+      creditsLog = [];
+      ordersCount = 0;
+    }
+
     async function syncFromServer() {
       const data = await apiCall('bootstrap');
       if (!data || !data.ok) return;
@@ -1454,12 +1464,12 @@
         saveProducts();
         renderProducts();
         renderCart();
-      } else if (isAdmin()) {
+      } else if (isAdmin() && !data.catalogSeeded) {
         apiCall('replace_products', { products: products.map(toServerProduct) });
       }
+      if (!isAdmin()) clearOwnerCache();
       if (Array.isArray(data.workers)) {
-        if (data.workers.length) workers = data.workers;
-        else workers.forEach(w => apiCall('add_worker', { worker: w }));
+        workers = data.workers;
       }
       if (Array.isArray(data.creditsLog)) {
         creditsLog = data.creditsLog;
@@ -2180,14 +2190,9 @@
       });
 
       document.getElementById('logout-btn').addEventListener('click', async () => {
-        await apiCall('logout');
+        await apiCall('logout', {});
         currentUser = null;
-        ['medkochat_workers_v1', 'medkochat_credits_log_v1', 'medkochat_orders_count_v1'].forEach(k => {
-          try { localStorage.removeItem(k); } catch (err) {}
-        });
-        workers = JSON.parse(JSON.stringify(DEFAULT_WORKERS));
-        creditsLog = [];
-        ordersCount = 0;
+        clearOwnerCache();
         renderAuthUI();
         switchPortalTab('account');
         showToast(t('Signed out.'));
@@ -2329,12 +2334,29 @@
         if (!file) return;
         const reader = new FileReader();
         reader.onload = ev => {
-          products[Number(idx)].imageDataUrl = ev.target.result;
-          saveProducts();
-          apiCall('save_product', { product: toServerProduct(products[Number(idx)]) });
-          renderCatalogEditor();
-          renderProducts();
-          showToast(t('Photo uploaded to {id}.', { id: products[Number(idx)].id }));
+          const img = new Image();
+          img.onload = async () => {
+            const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            const product = products[Number(idx)];
+            const previous = product.imageDataUrl;
+            product.imageDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+            const resp = await apiCall('save_product', { product: toServerProduct(product) });
+            if (resp && !resp.ok) {
+              product.imageDataUrl = previous;
+              showToast(t(resp.error || 'Could not save to the server. Please try again.'));
+              return;
+            }
+            saveProducts();
+            renderCatalogEditor();
+            renderProducts();
+            showToast(t('Photo uploaded to {id}.', { id: product.id }));
+          };
+          img.onerror = () => showToast(t('Invalid image.'));
+          img.src = ev.target.result;
         };
         reader.readAsDataURL(file);
       });
