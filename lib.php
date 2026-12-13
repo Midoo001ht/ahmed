@@ -78,6 +78,10 @@ function kochat_db(): PDO
         total DECIMAL(12,2) NOT NULL,
         created_at VARCHAR(32) NOT NULL
     )$suffix");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS settings (
+        k VARCHAR(64) PRIMARY KEY,
+        v VARCHAR(255) NOT NULL
+    )$suffix");
     $pdo->exec("CREATE TABLE IF NOT EXISTS rate_limits (
         id $auto,
         bucket VARCHAR(190) NOT NULL,
@@ -96,19 +100,44 @@ function kochat_client_ip(): string
     return substr((string)($_SERVER['REMOTE_ADDR'] ?? 'unknown'), 0, 64);
 }
 
-/** Returns false when $bucket has already been hit $max times within $windowSeconds. */
-function kochat_rate_limit(string $bucket, int $max, int $windowSeconds): bool
+/** True while $bucket has been hit fewer than $max times within $windowSeconds. */
+function kochat_rate_ok(string $bucket, int $max, int $windowSeconds): bool
 {
     $db = kochat_db();
-    $now = time();
-    $db->prepare('DELETE FROM rate_limits WHERE created_at < ?')->execute([$now - 86400]);
+    $db->prepare('DELETE FROM rate_limits WHERE created_at < ?')->execute([time() - 86400]);
     $stmt = $db->prepare('SELECT COUNT(*) FROM rate_limits WHERE bucket = ? AND created_at >= ?');
-    $stmt->execute([$bucket, $now - $windowSeconds]);
-    if ((int)$stmt->fetchColumn() >= $max) {
+    $stmt->execute([$bucket, time() - $windowSeconds]);
+    return (int)$stmt->fetchColumn() < $max;
+}
+
+function kochat_rate_hit(string $bucket): void
+{
+    kochat_db()->prepare('INSERT INTO rate_limits (bucket, created_at) VALUES (?, ?)')->execute([$bucket, time()]);
+}
+
+/** Counts this call and returns false when $bucket was already hit $max times within $windowSeconds. */
+function kochat_rate_limit(string $bucket, int $max, int $windowSeconds): bool
+{
+    if (!kochat_rate_ok($bucket, $max, $windowSeconds)) {
         return false;
     }
-    $db->prepare('INSERT INTO rate_limits (bucket, created_at) VALUES (?, ?)')->execute([$bucket, $now]);
+    kochat_rate_hit($bucket);
     return true;
+}
+
+function kochat_setting(string $key): ?string
+{
+    $stmt = kochat_db()->prepare('SELECT v FROM settings WHERE k = ?');
+    $stmt->execute([$key]);
+    $value = $stmt->fetchColumn();
+    return $value === false ? null : (string)$value;
+}
+
+function kochat_set_setting(string $key, string $value): void
+{
+    $db = kochat_db();
+    $db->prepare('DELETE FROM settings WHERE k = ?')->execute([$key]);
+    $db->prepare('INSERT INTO settings (k, v) VALUES (?, ?)')->execute([$key, $value]);
 }
 
 function kochat_start_session(): void

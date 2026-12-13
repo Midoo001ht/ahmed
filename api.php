@@ -160,7 +160,12 @@ try {
 
     switch ($action) {
         case 'bootstrap':
-            $data = ['ok' => true, 'user' => current_user(), 'products' => load_products($db)];
+            $data = [
+                'ok' => true,
+                'user' => current_user(),
+                'products' => load_products($db),
+                'catalogSeeded' => kochat_setting('catalog_seeded') === '1',
+            ];
             if ((current_user()['role'] ?? '') === 'Site Owner') {
                 $data['workers'] = array_map(
                     fn($r) => json_decode($r['data'], true),
@@ -179,14 +184,16 @@ try {
         case 'login':
             $email = strtolower(str_field($in['email'] ?? '', 190));
             $password = (string)($in['password'] ?? '');
-            if (!kochat_rate_limit('login:' . kochat_client_ip(), 10, 900)
-                || !kochat_rate_limit('login-email:' . $email, 10, 900)) {
+            // Only failed attempts count, per IP, so strangers cannot lock the owner out of their own account.
+            $bucket = 'login-fail:' . kochat_client_ip();
+            if (!kochat_rate_ok($bucket, 10, 900)) {
                 fail('Too many attempts. Please wait a few minutes.', 429);
             }
             $stmt = $db->prepare('SELECT * FROM users WHERE email = ?');
             $stmt->execute([$email]);
             $user = $stmt->fetch();
             if (!$user || !password_verify($password, $user['password_hash'])) {
+                kochat_rate_hit($bucket);
                 usleep(300000);
                 fail('Invalid email or password. Please check your credentials.', 401);
             }
@@ -236,7 +243,7 @@ try {
                 }
                 $id = str_field($item['id'] ?? '', 32);
                 $qty = max(1, min(99, (int)($item['qty'] ?? 1)));
-                if (!preg_match('/^MK-\d{3,6}$/', $id)) {
+                if (!preg_match('/^MK-\d{3,6}$/', $id) || ($prices && !isset($prices[$id]))) {
                     continue;
                 }
                 $items[] = ['id' => $id, 'qty' => $qty, 'size' => str_field($item['size'] ?? '', 30)];
@@ -264,6 +271,7 @@ try {
         case 'save_product':
             require_owner();
             save_product($db, clean_product($in['product'] ?? null));
+            kochat_set_setting('catalog_seeded', '1');
             reply(['ok' => true]);
 
         case 'replace_products':
@@ -275,6 +283,7 @@ try {
             foreach ($clean as $i => $product) {
                 save_product($db, $product, $i + 1);
             }
+            kochat_set_setting('catalog_seeded', '1');
             $db->commit();
             reply(['ok' => true]);
 

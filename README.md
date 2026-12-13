@@ -11,7 +11,7 @@ Single-page jewelry storefront (`index.html`) in French (default), Arabic (RTL) 
 | `lib.php` | Database connection, auto-created tables, sessions, rate limiting |
 | `setup.php` | One-time owner account creation (delete it after use) |
 | `config.sample.php` | Template for `config.php` (git-ignored) |
-| `.htaccess`, `data/.htaccess` | Block web access to config, helpers and local SQLite data |
+| `.htaccess` | Blocks web access to config and helpers on Apache hosts |
 
 ## Deploy (InfinityFree or any PHP 8 + MySQL host)
 
@@ -34,7 +34,8 @@ Single-page jewelry storefront (`index.html`) in French (default), Arabic (RTL) 
 ## Local development
 
 ```bash
-cp config.sample.php config.php   # set db_driver => 'sqlite' and sqlite_path => __DIR__ . '/data/kochat.sqlite'
+cp config.sample.php config.php   # set db_driver => 'sqlite' and sqlite_path => dirname(__DIR__) . '/kochat-data/kochat.sqlite'
+mkdir -p ../kochat-data            # outside the web root: php -S does not apply .htaccess rules
 php -S 127.0.0.1:8770
 # open http://127.0.0.1:8770/setup.php, then http://127.0.0.1:8770/
 ```
