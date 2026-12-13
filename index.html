@@ -2311,6 +2311,7 @@
         apiCall('delete_product', { id: removed.id });
         renderCatalogEditor();
         renderProducts();
+        renderCart();
         showToast(t('Removed "{name}".', { name: removed.name }));
       });
 
@@ -2367,6 +2368,7 @@
         saveProducts();
         apiCall('replace_products', { products: products.map(toServerProduct) });
         renderCatalogEditor();
+        renderCart();
         renderProducts();
         showToast(t('Reset to initial placeholder database.'));
       });
